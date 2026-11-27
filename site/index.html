@@ -17,70 +17,93 @@
     <h1 id="title">Flight log</h1>
     <p class="sync" id="sync-line">Loading flights…</p>
   </div>
-  <a class="download" id="download" href="data/flights.csv" download>Download CSV</a>
+  <nav class="links">
+    <a href="super.html" id="super-link">SUPER METRIC MODE</a>
+    <a id="download" href="data/flights.csv" download>Download CSV</a>
+  </nav>
 </header>
 
-<nav class="filters" aria-label="Filters">
-  <label class="field">
-    <span>Years</span>
-    <select id="year"></select>
-  </label>
-  <div class="field" role="group" aria-label="Distance units">
-    <span>Units</span>
-    <div class="segmented">
-      <button type="button" data-unit="mi" aria-pressed="true">Miles</button>
-      <button type="button" data-unit="km" aria-pressed="false">Kilometers</button>
+<div class="toolbar">
+  <div class="filters" aria-label="Filters and display options">
+    <label class="field"><span>Years</span><select id="year"></select></label>
+    <label class="field"><span>Color by</span><select id="color-by"></select></label>
+    <div class="field" role="group" aria-label="Distance units">
+      <span>Units</span>
+      <div class="segmented" id="units">
+        <button type="button" data-unit="mi" aria-pressed="true">Miles</button>
+        <button type="button" data-unit="km" aria-pressed="false">Kilometers</button>
+      </div>
     </div>
   </div>
-</nav>
+  <p class="color-legend" id="color-legend" aria-label="Color key"></p>
+  <div class="chips" id="chips" aria-live="polite"></div>
+</div>
 
 <main>
   <section class="hero" aria-labelledby="headline">
     <h2 id="headline" class="headline"></h2>
     <div class="map-wrap">
       <svg id="map" role="img" aria-label="Map of flown routes"></svg>
+      <p class="map-legend" id="map-legend"></p>
       <p class="map-note" id="map-note"></p>
     </div>
     <dl class="stats" id="stats"></dl>
   </section>
 
+  <p class="hint">Click any bar, segment or cell to filter the whole page. Click it again, or a chip above, to clear.</p>
+
   <section class="row two-one">
-    <figure class="chart" id="by-time">
-      <figcaption><h3 id="by-time-title">Flights per year</h3><p class="legend" id="by-time-legend"></p></figcaption>
+    <figure class="chart" id="years"><figcaption><h3>Flights per year</h3></figcaption><div class="plot"></div></figure>
+    <figure class="chart" id="cumulative"><figcaption><h3>Distance over time</h3><p class="sub">Running total</p></figcaption><div class="plot"></div></figure>
+  </section>
+
+  <section class="row one">
+    <figure class="chart" id="heatmap"><figcaption><h3>Flights by year and month</h3><p class="sub">Darker cells mean more flights</p></figcaption><div class="plot"></div></figure>
+  </section>
+
+  <section class="row two">
+    <figure class="chart" id="routes">
+      <figcaption><h3>Routes</h3>
+        <div class="segmented small" data-toggle="routes"><button type="button" data-v="both" aria-pressed="true">Either direction</button><button type="button" data-v="dir" aria-pressed="false">Each direction</button></div>
+        </figcaption>
       <div class="plot"></div>
     </figure>
-    <figure class="chart" id="routes">
-      <figcaption><h3>Most-flown routes</h3><p class="sub">Both directions combined</p></figcaption>
+    <figure class="chart" id="segments">
+      <figcaption><h3>Segments</h3>
+        <div class="segmented small" data-toggle="segments"><button type="button" data-v="both" aria-pressed="true">Either direction</button><button type="button" data-v="dir" aria-pressed="false">Each direction</button></div>
+        <p class="sub">Route + airline + aircraft type</p></figcaption>
       <div class="plot"></div>
     </figure>
   </section>
 
-  <section class="row three">
+  <section class="row four">
     <figure class="chart" id="airlines"><figcaption><h3>Airlines</h3></figcaption><div class="plot"></div></figure>
     <figure class="chart" id="aircraft"><figcaption><h3>Aircraft</h3></figcaption><div class="plot"></div></figure>
     <figure class="chart" id="airports"><figcaption><h3>Airports</h3><p class="sub">Departures plus arrivals</p></figcaption><div class="plot"></div></figure>
+    <figure class="chart" id="countries"><figcaption><h3>Countries</h3><p class="sub">Flights touching each country</p></figcaption><div class="plot"></div></figure>
   </section>
 
-  <section class="row two">
-    <div class="pair">
-      <figure class="chart" id="months"><figcaption><h3>By month</h3></figcaption><div class="plot"></div></figure>
-      <figure class="chart" id="weekdays"><figcaption><h3>By weekday</h3></figcaption><div class="plot"></div></figure>
-    </div>
-    <figure class="chart" id="how">
-      <figcaption><h3>How you fly</h3></figcaption>
-      <div class="plot segments"></div>
-    </figure>
+  <section class="row four">
+    <figure class="chart" id="months"><figcaption><h3>By month</h3></figcaption><div class="plot"></div></figure>
+    <figure class="chart" id="weekdays"><figcaption><h3>By weekday</h3></figcaption><div class="plot"></div></figure>
+    <figure class="chart" id="hours"><figcaption><h3>Departure hour</h3><p class="sub">Local time</p></figcaption><div class="plot"></div></figure>
+    <figure class="chart" id="lengths"><figcaption><h3>Flight length</h3></figcaption><div class="plot"></div></figure>
   </section>
 
-  <section class="row two">
-    <div class="block">
-      <h3>Records</h3>
-      <dl class="records" id="records"></dl>
+  <section class="row one">
+    <figure class="chart" id="how"><figcaption><h3>How you fly</h3></figcaption><div class="plot segments"></div></figure>
+  </section>
+
+  <section class="metrics-section" aria-labelledby="metrics-title">
+    <div class="section-head">
+      <h3 id="metrics-title">All metrics</h3>
+      <p class="sub">For the current filters. Open any metric full-screen in SUPER METRIC MODE.</p>
     </div>
-    <div class="block">
-      <h3>Recent changes</h3>
-      <ol class="changes" id="changes"></ol>
-    </div>
+    <div id="metrics"></div>
+  </section>
+
+  <section class="row one">
+    <div class="block"><h3>Recent changes</h3><ol class="changes" id="changes"></ol></div>
   </section>
 
   <section class="log" aria-labelledby="log-title">
@@ -95,9 +118,9 @@
         <thead><tr>
           <th data-key="date" aria-sort="descending"><button type="button">Date</button></th>
           <th data-key="flight_number"><button type="button">Flight</button></th>
-          <th data-key="route"><button type="button">Route</button></th>
-          <th data-key="airline_name"><button type="button">Airline</button></th>
-          <th data-key="aircraft_name"><button type="button">Aircraft</button></th>
+          <th data-key="route_dir"><button type="button">Route</button></th>
+          <th data-key="airline_label"><button type="button">Airline</button></th>
+          <th data-key="aircraft_label"><button type="button">Aircraft</button></th>
           <th data-key="registration"><button type="button">Tail</button></th>
           <th data-key="seat_number"><button type="button">Seat</button></th>
           <th data-key="class"><button type="button">Cabin</button></th>
@@ -116,6 +139,7 @@
 <div class="tooltip" id="tooltip" role="status" hidden></div>
 </div>
 <script src="vendor/d3.min.js"></script>
+<script src="metrics.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
