@@ -1,0 +1,67 @@
+name: Sync flights and publish dashboard
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"     # every 6 hours (UTC); GitHub may start scheduled runs a few minutes late
+  workflow_dispatch:            # "Run workflow" button in the Actions tab
+  push:
+    branches: [main]
+    paths: ["site/**", "fr24_sync.py", "data/fill_log.csv", ".github/workflows/sync.yml"]
+
+permissions:
+  contents: write   # commit the updated database back to the repo
+  pages: write      # publish to GitHub Pages
+  id-token: write
+
+concurrency:
+  group: sync-and-publish
+  cancel-in-progress: false
+
+env:
+  FR24_USER: AlphaDeltaGolf
+  DB: sqlite:///data/fr24.sqlite3
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Sync with myFlightradar24
+        id: sync
+        env:
+          NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
+        run: python fr24_sync.py sync --db "$DB" --fills data/fill_log.csv --out-dir site/data
+
+      - name: Save the database when flights changed (or once a month to keep the schedule alive)
+        run: |
+          git config user.name  "flight-sync-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          last=$(git log -1 --format=%ct)
+          if [ "${{ steps.sync.outputs.data_changed }}" != "true" ] && [ $(( $(date +%s) - last )) -gt 2592000 ]; then
+            date -u +%Y-%m-%dT%H:%M:%SZ > data/last_checked.txt   # GitHub pauses schedules after 60 quiet days
+          fi
+          if [ "${{ steps.sync.outputs.data_changed }}" = "true" ] || [ -n "$(git status --porcelain data/last_checked.txt)" ]; then
+            git add data/fr24.sqlite3 data/last_checked.txt 2>/dev/null || git add data/fr24.sqlite3
+            git commit -m "Sync flights from myFlightradar24 [skip ci]"
+            git push
+          else
+            echo "No flight changes; nothing to commit."
+          fi
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5

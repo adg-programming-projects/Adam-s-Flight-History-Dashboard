@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="viz-root">
+
+<header class="masthead">
+  <div>
+    <h1 id="title">Flight log</h1>
+    <p class="sync" id="sync-line">Loading flights…</p>
+  </div>
+  <a class="download" id="download" href="data/flights.csv" download>Download CSV</a>
+</header>
+
+<nav class="filters" aria-label="Filters">
+  <label class="field">
+    <span>Years</span>
+    <select id="year"></select>
+  </label>
+  <div class="field" role="group" aria-label="Distance units">
+    <span>Units</span>
+    <div class="segmented">
+      <button type="button" data-unit="mi" aria-pressed="true">Miles</button>
+      <button type="button" data-unit="km" aria-pressed="false">Kilometers</button>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <section class="hero" aria-labelledby="headline">
+    <h2 id="headline" class="headline"></h2>
+    <div class="map-wrap">
+      <svg id="map" role="img" aria-label="Map of flown routes"></svg>
+      <p class="map-note" id="map-note"></p>
+    </div>
+    <dl class="stats" id="stats"></dl>
+  </section>
+
+  <section class="row two-one">
+    <figure class="chart" id="by-time">
+      <figcaption><h3 id="by-time-title">Flights per year</h3><p class="legend" id="by-time-legend"></p></figcaption>
+      <div class="plot"></div>
+    </figure>
+    <figure class="chart" id="routes">
+      <figcaption><h3>Most-flown routes</h3><p class="sub">Both directions combined</p></figcaption>
+      <div class="plot"></div>
+    </figure>
+  </section>
+
+  <section class="row three">
+    <figure class="chart" id="airlines"><figcaption><h3>Airlines</h3></figcaption><div class="plot"></div></figure>
+    <figure class="chart" id="aircraft"><figcaption><h3>Aircraft</h3></figcaption><div class="plot"></div></figure>
+    <figure class="chart" id="airports"><figcaption><h3>Airports</h3><p class="sub">Departures plus arrivals</p></figcaption><div class="plot"></div></figure>
+  </section>
+
+  <section class="row two">
+    <div class="pair">
+      <figure class="chart" id="months"><figcaption><h3>By month</h3></figcaption><div class="plot"></div></figure>
+      <figure class="chart" id="weekdays"><figcaption><h3>By weekday</h3></figcaption><div class="plot"></div></figure>
+    </div>
+    <figure class="chart" id="how">
+      <figcaption><h3>How you fly</h3></figcaption>
+      <div class="plot segments"></div>
+    </figure>
+  </section>
+
+  <section class="row two">
+    <div class="block">
+      <h3>Records</h3>
+      <dl class="records" id="records"></dl>
+    </div>
+    <div class="block">
+      <h3>Recent changes</h3>
+      <ol class="changes" id="changes"></ol>
+    </div>
+  </section>
+
+  <section class="log" aria-labelledby="log-title">
+    <div class="log-head">
+      <h3 id="log-title">Every flight</h3>
+      <label class="search"><span class="visually-hidden">Search flights</span>
+        <input id="search" type="search" placeholder="Search flight, airport, airline, tail…" autocomplete="off">
+      </label>
+    </div>
+    <div class="table-scroll">
+      <table id="log">
+        <thead><tr>
+          <th data-key="date" aria-sort="descending"><button type="button">Date</button></th>
+          <th data-key="flight_number"><button type="button">Flight</button></th>
+          <th data-key="route"><button type="button">Route</button></th>
+          <th data-key="airline_name"><button type="button">Airline</button></th>
+          <th data-key="aircraft_name"><button type="button">Aircraft</button></th>
+          <th data-key="registration"><button type="button">Tail</button></th>
+          <th data-key="seat_number"><button type="button">Seat</button></th>
+          <th data-key="class"><button type="button">Cabin</button></th>
+          <th data-key="distance_km" class="num"><button type="button">Distance</button></th>
+          <th data-key="duration_min" class="num"><button type="button">Time</button></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="log-foot"><span id="log-count"></span> <button type="button" id="more" class="text-button">Show 40 more</button></p>
+    <p class="inferred-key"><span class="inferred">Italic underlined</span> values were filled in from patterns in your log, not logged on Flightradar24.</p>
+  </section>
+</main>
+
+<footer class="foot" id="foot"></footer>
+<div class="tooltip" id="tooltip" role="status" hidden></div>
+</div>
+<script src="vendor/d3.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

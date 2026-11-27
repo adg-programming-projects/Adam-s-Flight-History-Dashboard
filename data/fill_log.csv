@@ -1,0 +1,49 @@
+date,route,field,value,confidence,basis
+2017-02-18,JNB-PLZ,airline_icao,SAA,high,flight number prefix SA = South African Airways
+2017-02-26,PLZ-JNB,airline_icao,SAA,high,you flew SA410 PLZ-JNB departing 12:55 in 2018; same 12:55 departure
+2017-02-26,PLZ-JNB,flight_number,SA410,high,you flew SA410 PLZ-JNB departing 12:55 in 2018; same 12:55 departure
+2010-02-08,JNB-PLZ,airline_icao,SAA,high,you flew SA405 JNB-PLZ departing 09:15 in 2008 and 2009; same 09:15 departure
+2010-02-08,JNB-PLZ,flight_number,SA405,high,you flew SA405 JNB-PLZ departing 09:15 in 2008 and 2009; same 09:15 departure
+2010-02-21,PLZ-JNB,flight_number,SA410,medium,"SA410 is your usual PLZ-JNB connection (2007-2019, 11:30-13:00 departures)"
+2010-02-21,JNB-IAD,flight_number,SA207,high,SA207 was your JNB-IAD flight every other year 2007-2012 (17:15-18:25 departures)
+2010-02-06,IAD-JNB,flight_number,SA208,high,SA208 was your IAD-JNB flight every other year 2007-2012
+2006-03-20,JNB-IAD,flight_number,SA207,medium,SA207 was the JNB-IAD number on all your later trips; 2006 departure time differs (19:10) (was logged as 'SA')
+2006-03-20,PLZ-JNB,flight_number,SA410,medium,same 11:30 departure as your logged SA410 in 2009 (was logged as 'SA')
+2010-02-22,IAD-BOS,flight_number,UA860,medium,UA860 was your IAD-BOS return in 2007-2009 and 2011 (07:40-09:25 departures)
+2006-03-21,IAD-BOS,flight_number,UA860,medium,UA860 was your IAD-BOS return on later trips (07:40-09:25 departures) (was logged as 'UA')
+2017-02-16,BOS-JFK,airline_icao,JBU,medium,you flew B6917 BOS-JFK at 05:40 a year earlier to connect to SA204; same early connection
+2017-02-16,BOS-JFK,flight_number,B6917,medium,you flew B6917 BOS-JFK at 05:40 a year earlier to connect to SA204; same early connection
+2017-06-27,BOS-TLV,flight_number,LY16,low,your 2019 El Al BOS-TLV was LY016; number may have differed in 2017 (was logged as 'LY')
+2017-07-31,TLV-BOS,flight_number,LY15,low,your 2019 El Al TLV-BOS was LY15; number may have differed in 2017 (was logged as 'LY')
+2019-03-08,DCA-BOS,aircraft_type,A319,medium,AA2140 was logged as A319 on all your other flights with that number (2023)
+2017-02-26,PLZ-JNB,aircraft_type,A319,medium,"SA410 was logged as A319 on all your other flights with that number (2007, 2009, 2011, 2018, 2019)"
+2013-02-23,PLZ-JNB,aircraft_type,A319,medium,"SA410 was logged as A319 on all your other flights with that number (2007, 2009, 2011, 2018, 2019)"
+2013-02-12,JNB-PLZ,aircraft_type,A319,medium,"SA405 was logged as A319 on all your other flights with that number (2009, 2011)"
+2013-02-08,JFK-JNB,aircraft_type,A346,medium,"SA204 was logged as A346 on all your other flights with that number (2016, 2017, 2018, 2019)"
+2012-02-26,PLZ-JNB,aircraft_type,A319,medium,"SA410 was logged as A319 on all your other flights with that number (2007, 2009, 2011, 2018, 2019)"
+2012-02-12,JNB-PLZ,aircraft_type,A319,medium,"SA405 was logged as A319 on all your other flights with that number (2009, 2011)"
+2010-02-22,IAD-BOS,aircraft_type,B752,medium,"UA860 was logged as B752 on all your other flights with that number (2007, 2009, 2011)"
+2010-02-21,PLZ-JNB,aircraft_type,A319,medium,"SA410 was logged as A319 on all your other flights with that number (2007, 2009, 2011, 2018, 2019)"
+2010-02-08,JNB-PLZ,aircraft_type,A319,medium,"SA405 was logged as A319 on all your other flights with that number (2009, 2011)"
+2008-02-29,IAD-BOS,aircraft_type,B752,medium,"UA860 was logged as B752 on all your other flights with that number (2007, 2009, 2011)"
+2008-02-28,PLZ-JNB,aircraft_type,A319,medium,"SA410 was logged as A319 on all your other flights with that number (2007, 2009, 2011, 2018, 2019)"
+2008-02-11,JNB-PLZ,aircraft_type,A319,medium,"SA405 was logged as A319 on all your other flights with that number (2009, 2011)"
+2006-03-21,IAD-BOS,aircraft_type,B752,medium,"UA860 was logged as B752 on all your other flights with that number (2007, 2009, 2011)"
+2006-03-20,PLZ-JNB,aircraft_type,A319,medium,"SA410 was logged as A319 on all your other flights with that number (2007, 2009, 2011, 2018, 2019)"
+2012-02-26,JNB-IAD,aircraft_type,A346,medium,"SA207 was an A340-600 in 2008, 2009 and 2010 in your log (A340-300 in 2011)"
+2006-03-20,JNB-IAD,aircraft_type,A346,medium,"SA207 was an A340-600 in 2008, 2009 and 2010 in your log (A340-300 in 2011)"
+2012-02-09,IAD-JNB,aircraft_type,A346,medium,"SA208 was an A340-600 in 2007, 2008 and 2009 in your log (A340-300 in 2011)"
+2010-02-06,IAD-JNB,aircraft_type,A346,medium,"SA208 was an A340-600 in 2007, 2008 and 2009 in your log (A340-300 in 2011)"
+2006-02-25,JNB-PLZ,aircraft_type,A319,low,SAA flew A319s on JNB-PLZ in your other logged years
+2006-02-23,IAD-JNB,aircraft_type,A346,low,SAA's IAD-JNB flights in your log 2007-2010 were A340-600s
+2017-02-16,BOS-JFK,aircraft_type,E190,medium,your JetBlue BOS-JFK flights were all E190s (2016-2019 era)
+2016-02-11,BOS-JFK,aircraft_type,E190,medium,your JetBlue BOS/JFK shuttles 2018-2024 were all E190s
+2017-02-27,JFK-BOS,aircraft_type,E190,medium,your JetBlue JFK-BOS flights 2018-2024 were all E190s
+2013-02-24,JFK-BOS,aircraft_type,E190,low,your later JetBlue JFK-BOS flights were E190s
+2016-02-22,IAD-BOS,aircraft_type,E190,low,JetBlue's other short Northeast flights in your log were E190s
+2015-08-23,JNB-LHR,aircraft_type,A346,low,Virgin's LHR-JNB leg of this trip (VS601) was an A340-600; aircraft usually rotate back
+2015-07-30,BOS-LHR,aircraft_type,B747,low,the return VS11 LHR-BOS on this trip was a 747
+2018-02-25,JNB-JFK,seat_type,Window,high,seat 65K: A/K are window seats
+2017-02-18,JNB-PLZ,class,Economy,medium,every other leg of this trip was logged Economy
+2016-02-21,PLZ-JNB,class,Economy,medium,every other leg of this trip was logged Economy
+2024-03-26,BOS-DCA,reason,Leisure,low,all your other 2024 BOS-DCA flights are logged Leisure

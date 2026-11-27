@@ -1,0 +1,4 @@
+requests>=2.31
+curl_cffi>=0.7            # browser-like TLS; helps when Cloudflare checks datacenter IPs
+timezonefinder>=6.5       # airport timezones -> UTC times and flight durations
+# psycopg[binary]>=3.1    # only if you point DATABASE_URL at Postgres instead of the repo's SQLite file
