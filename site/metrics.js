@@ -4,7 +4,8 @@
  * prepare(flights)          adds derived fields (labels, segment keys, dep hour, …) once.
  * METRICS                   the registry: {id, group, label, desc, compute(flights, ctx) -> result}
  * compute(id, flights, ctx) runs one metric. ctx = {unit: "mi"|"km", today: "YYYY-MM-DD"}
- * result = {value: number|null, text: string, sub: string, focus?: [lon,lat], arc?: [[lon,lat],[lon,lat]]}
+ * result = {value: number|null, text: string, sub: string, focus?: [lon,lat], arc?: [[lon,lat],[lon,lat]],
+ *           ranks?: [{label, text, arc?, focus?}] for #1, #2, #3 on ranked metrics}
  */
 (function (root) {
   "use strict";
@@ -15,6 +16,12 @@
   const WEEKDAYS = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" };
   const MAKERS = [[/^BCS|^A\d|^A3/, "Airbus"], [/^B7|^B3/, "Boeing"], [/^E\d|^E1|^E7/, "Embraer"], [/^CRJ/, "Bombardier"],
     [/^DH8/, "De Havilland"], [/^P28/, "Piper"]];
+  // ICAO type code -> family, so variants (A319/A320/A321, 737-700/-800/MAX…) group together.
+  const FAMILIES = [[/^A3(18|19|20|21)$|^A2[01]N$/, "Airbus A320 family"], [/^BCS[13]$/, "Airbus A220"], [/^A33/, "Airbus A330"],
+    [/^A34/, "Airbus A340"], [/^A35/, "Airbus A350"], [/^A38/, "Airbus A380"], [/^B73|^B3[789]M$|^B737$/, "Boeing 737"],
+    [/^B74/, "Boeing 747"], [/^B75/, "Boeing 757"], [/^B76/, "Boeing 767"], [/^B77/, "Boeing 777"], [/^B78/, "Boeing 787"],
+    [/^E17|^E75/, "Embraer E170/E175"], [/^E19|^E29/, "Embraer E190/E195"], [/^E1[34]5$/, "Embraer ERJ"], [/^CRJ/, "Bombardier CRJ"],
+    [/^DH8/, "Dash 8"], [/^P28/, "Piper PA-28"]];
   const LENGTHS = [[0, 500, "Under 500 mi"], [500, 1000, "500–1,000 mi"], [1000, 2000, "1,000–2,000 mi"],
     [2000, 4000, "2,000–4,000 mi"], [4000, 99999, "4,000 mi and up"]];
 
@@ -53,6 +60,7 @@
       f.airline_label = f.airline_name || airlineNames[f.airline_icao] || f.airline_icao || "";
       f.aircraft_label = f.aircraft_name || typeNames[f.aircraft_type] || f.aircraft_type || "";
       f.manufacturer = makerOf(f);
+      f.aircraft_family = f.aircraft_type ? ((FAMILIES.find(([re]) => re.test(f.aircraft_type)) || [])[1] || f.aircraft_label) : "";
       f.route_dir = `${f.from_iata}→${f.to_iata}`;
       f.route_both = [f.from_iata, f.to_iata].sort().join("⇄");
       const known = f.airline_icao && f.aircraft_type;
@@ -71,13 +79,8 @@
 
   // ───────── helpers for metrics ─────────
   const distinct = (fl, key) => new Set(fl.map(key).filter((v) => v !== "" && v != null)).size;
-  function top(fl, key) {
-    const m = new Map();
-    for (const f of fl) { const k = key(f); if (k) m.set(k, (m.get(k) || 0) + 1); }
-    let best = null;
-    for (const [k, n] of m) if (!best || n > best[1]) best = [k, n];
-    return best;
-  }
+  // Same tie-break as the #1/#2/#3 rankings below, so the headline and the podium always agree.
+  function top(fl, key) { return topN(fl, key, 1)[0] || null; }
   const sum = (fl, fn) => fl.reduce((a, f) => a + (fn(f) || 0), 0);
   const timed = (fl) => fl.filter((f) => f.duration_min != null && f.duration_min > 0);
   const airportsOf = (fl) => {
@@ -203,7 +206,7 @@
       compute: (fl) => { const n = distinct(fl, (f) => f.registration); return { value: n, text: int(n), sub: `tail numbers logged on ${plural(fl.filter((f) => f.registration).length, "flight")}` }; } },
     { id: "repeat_tails", group: "Airlines & aircraft", label: "Planes flown twice or more", desc: "Registrations seen on more than one flight",
       compute: (fl) => { const m = {}; fl.forEach((f) => { if (f.registration) m[f.registration] = (m[f.registration] || 0) + 1; });
-        const r = Object.entries(m).filter(([, v]) => v > 1).sort((a, b) => b[1] - a[1]);
+        const r = Object.entries(m).filter(([, v]) => v > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
         return { value: r.length, text: int(r.length), sub: r.length ? `most often ${r[0][0]}, ${plural(r[0][1], "time")}` : "no repeat planes yet" }; } },
 
     // Seats & cabins
@@ -246,12 +249,64 @@
         return { value: u.length, text: int(u.length), sub: u.length ? `next: ${describe(u[0])}` : "nothing booked in the log", arc: u.length ? arcOf(u[0]) : undefined }; } },
   ];
 
+
+  // ───────── runners-up: #1, #2 and #3 for ranked metrics ─────────
+  function topN(items, key, n = 3) {
+    const m = new Map();
+    for (const it of items) { const k = key(it); if (k) m.set(k, (m.get(k) || 0) + 1); }
+    return [...m].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))).slice(0, n);
+  }
+  const countRanks = (key, label = (k) => k, more = () => ({})) => (fl) =>
+    topN(fl, key).map(([k, n]) => ({ label: label(k), text: plural(n, "flight"), ...more(fl, k) }));
+  // Best three flights by a score, one per airport pair, so #2 isn't just #1's return leg.
+  function flightRanks(fl, score, show, asc) {
+    const sorted = fl.filter((f) => score(f) > 0).sort((a, b) => (asc ? score(a) - score(b) : score(b) - score(a)));
+    const out = [], seen = new Set();
+    for (const f of sorted) {
+      if (seen.has(f.route_both)) continue;
+      seen.add(f.route_both);
+      out.push({ label: `${f.flight_number || "Private"} ${f.from_iata} → ${f.to_iata}`, text: show(f), arc: arcOf(f) });
+      if (out.length === 3) break;
+    }
+    return out;
+  }
+  const arcFor = (key) => (fl, k) => ({ arc: arcOf(fl.find((f) => key(f) === k)) });
+  const airportRanks = (sorter) => (fl) => airportsOf(fl).sort(sorter).slice(0, 3)
+    .map((a) => ({ label: a.code, text: `${a.city || ""}${a.country ? ", " + a.country : ""}`, focus: [a.lon, a.lat] }));
+  const RANKERS = {
+    top_route: countRanks((f) => f.route_both, (k) => k.replace("⇄", " ⇄ "), arcFor((f) => f.route_both)),
+    top_segment: (fl) => topN(fl, (f) => f.segment_both).map(([k, n]) => {
+      const f = fl.find((x) => x.segment_both === k);
+      return { label: `${f.route_both.replace("⇄", " ⇄ ")}, ${f.airline_label} ${f.aircraft_label}`, text: plural(n, "flight"), arc: arcOf(f) };
+    }),
+    top_airline: countRanks((f) => f.airline_label),
+    top_aircraft: countRanks((f) => f.aircraft_label),
+    top_airport: (fl) => {
+      const visits = fl.flatMap((f) => [f.from_iata, f.to_iata]), aps = airportsOf(fl);
+      return topN(visits, (x) => x).map(([k, n]) => { const a = aps.find((x) => x.code === k) || {};
+        return { label: k, text: `${a.city || ""}: ${plural(n, "visit")}`, focus: a.lon != null ? [a.lon, a.lat] : undefined }; });
+    },
+    busiest_year: countRanks((f) => String(f.year)),
+    busiest_month: countRanks((f) => MONTHS[f.month - 1]),
+    busiest_weekday: countRanks((f) => WEEKDAYS[f.weekday]),
+    longest_flight: (fl, c) => flightRanks(fl, (f) => distOf(f, c.unit), (f) => `${int(distOf(f, c.unit))} ${c.unit}`),
+    shortest_flight: (fl, c) => flightRanks(fl, (f) => distOf(f, c.unit), (f) => `${int(distOf(f, c.unit))} ${c.unit}`, true),
+    longest_duration: (fl) => flightRanks(fl, (f) => f.duration_min || 0, (f) => dur(f.duration_min)),
+    repeat_tails: (fl) => topN(fl, (f) => f.registration).filter(([, n]) => n > 1).map(([k, n]) => ({ label: k, text: `${int(n)} flights` })),
+    northernmost: airportRanks((a, b) => b.lat - a.lat),
+    southernmost: airportRanks((a, b) => a.lat - b.lat),
+    easternmost: airportRanks((a, b) => b.lon - a.lon),
+    westernmost: airportRanks((a, b) => a.lon - b.lon),
+  };
+
   const BY_ID = Object.fromEntries(METRICS.map((m) => [m.id, m]));
   function compute(id, flights, ctx) {
     const m = BY_ID[id];
     if (!m) return null;
     if (!flights.length && !["flights_this_year", "upcoming"].includes(id)) return none();
-    return m.compute(flights, ctx);
+    const r = m.compute(flights, ctx);
+    if (RANKERS[id]) { const ranks = RANKERS[id](flights, ctx); if (ranks.length > 1) r.ranks = ranks; }
+    return r;
   }
   const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 

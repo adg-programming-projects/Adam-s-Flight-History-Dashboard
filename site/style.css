@@ -19,6 +19,7 @@
   --series-5: #ee7fac;
   --series-6: #008a17;
   --series-7: #6a4ce2;
+  --series-8: #ec4647;
   --other: #94a1ae;
   --unknown: #c3ccd5;
   --seq-1: #b6d5f8; --seq-2: #84b9f3; --seq-3: #519ced; --seq-4: #2370cd; --seq-5: #1757ac; --seq-6: #0e3d7e;
@@ -50,6 +51,7 @@
     --series-5: #e24d8b;
     --series-6: #0aac23;
     --series-7: #9887ef;
+    --series-8: #eb6263;
     --other: #6b7a8f;
     --unknown: #3a4a60;
     --seq-1: #0f4a96; --seq-2: #1757ac; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #6aabf1; --seq-6: #b6d5f8;
@@ -267,3 +269,4 @@ details.data td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .map-legend { position: static; flex-wrap: wrap; margin-top: 6px; background: none; padding: 0; }
   .map-note { position: static; margin-top: 4px; }
 }
+.m-ranks { font-size: 0.8125rem; color: var(--ink); margin-top: 3px; line-height: 1.35; }

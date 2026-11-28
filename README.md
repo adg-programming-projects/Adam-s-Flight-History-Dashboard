@@ -36,11 +36,14 @@ GitHub Pages             ← site/index.html draws the map and charts in your br
   "How you fly" block to filter the whole page. Filters show as chips under the toolbar; click
   a chip, or the same mark again, to clear it. Filters are saved in the URL, so a filtered view
   can be bookmarked.
-- **Color by**: nothing, domestic/international, airline, aircraft, manufacturer, cabin, seat,
-  reason, flight length or year. Each value keeps the same color as you filter. The 7 biggest
-  values get their own color and the rest show as "Other". The map colors only the top 3,
-  because more colors can't be told apart where routes overlap. Flight length and year use
-  light-to-dark blue.
+- **Color by**: nothing, domestic/international, airline, aircraft family, aircraft type,
+  manufacturer, cabin, seat, reason, flight length or year.
+  - Each value keeps the same color as you filter.
+  - The 8 biggest values get their own color and the rest show as "Other".
+  - Each map route takes the color of most of its flights.
+  - *Aircraft family* groups variants (A319/A320/A321, 737-700/-800/MAX, …), so far fewer
+    flights land in "Other" than with exact aircraft types.
+  - Flight length and year use light-to-dark blue.
 - **Charts:** route map, flights per year, distance over time, a year × month heatmap, routes
   and segments (each with an *either direction* / *each direction* switch), airlines,
   aircraft, airports, countries, month, weekday, departure hour, flight length, and
@@ -50,9 +53,23 @@ GitHub Pages             ← site/index.html draws the map and charts in your br
 
 ## SUPER METRIC MODE
 
-`super.html` shows one huge metric at a time over a slowly spinning globe of your routes.
-When a metric is about a specific flight or airport, the globe turns to it and a light
-travels along that route. It's built to run all day on a wall tablet or smart display:
+`super.html` shows one huge metric at a time. Each kind of metric has its own background:
+
+| Scene | Used for |
+|---|---|
+| Globe of your routes | Routes, segments, airports and specific flights; it turns to #1 |
+| Constellation, one dot per flight | Flight counts; international flights glow |
+| Orbit rings, one per lap | Distance and times around the Earth |
+| Earth-to-Moon trips | Of the way to the Moon |
+| 24-hour departure dial | Time in the air, average flight time, speed, overnight flights |
+| Year × month calendar | Busiest year or month, flights this year, days since last flight |
+| Ranked bars | Airlines, aircraft, manufacturers, tails, weekdays |
+| Cabin seat map | Window, aisle and middle seats, premium cabins |
+
+For ranked metrics, **#2 and #3** are listed under #1:
+- On the globe, they show as dashed routes or ringed airports with rank badges.
+- In the calendar, they're outlined columns or rows.
+- In the bar scene, they're the lit bars. It's built to run all day on a wall tablet or smart display:
 - The text drifts slightly with each metric, to prevent burn-in.
 - The cursor hides after a few seconds.
 - It asks the browser to keep the screen awake.
@@ -64,13 +81,18 @@ Open **https://adg-programming-projects.github.io/Adam-s-Flight-History-Dashboar
 |---|---|---|
 | `metric` | `?metric=distance` | Show one metric only |
 | `metrics` | `?metrics=flights,airports,segments_combined` or `?metrics=all` | Your own playlist |
-| `interval` | `?interval=20` | Seconds per metric (default 14, minimum 5) |
+| `interval` | `?interval=20` | Seconds per metric (default 15, minimum 5) |
 | `unit` | `?unit=km` | Kilometers |
 | `year` | `?year=2025` | Count one year only |
 | `theme` | `?theme=light` | Light background for bright rooms |
-| `motion` | `?motion=off` | No spinning or count-up |
+| `motion` | `?motion=slow` | `still`, `slow`, `normal` or `fast` (`off` = still) |
 
-Tap the screen or press → to go to the next metric, ← to go back, and space to pause.
+**Controls:**
+- Tap the screen, or move the mouse, to show the controls: previous, pause and next;
+  **Each metric** (6, 10, 15, 30 or 60 seconds); and **Motion** (Still, Slow, Normal or Fast).
+  Your choices are remembered on that device.
+- Swipe left or right to change metric.
+- Keyboard: ← and →, space to pause, and + and − to change speed.
 **Home Assistant:** add a *Webpage* card (or use the dashboard as a browser-mod/Fully Kiosk
 screensaver URL) pointing at the `super.html` link above.
 

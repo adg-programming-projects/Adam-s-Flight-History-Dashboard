@@ -4,28 +4,47 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050a12">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>SUPER METRIC MODE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="super.css">
 </head>
 <body>
-<canvas id="globe" aria-hidden="true"></canvas>
+<canvas id="scene" aria-hidden="true"></canvas>
 <main class="stage" id="stage" aria-live="polite">
   <p class="label" id="label">Loading</p>
   <p class="value" id="value"></p>
   <p class="sub" id="sub"></p>
+  <ol class="podium" id="podium"></ol>
 </main>
 <footer class="corner">
   <span id="clock"></span>
   <span id="synced"></span>
 </footer>
 <div class="progress" aria-hidden="true"><div id="bar"></div></div>
-<nav class="help" id="help">
-  <span>Tap or → for next, ← for previous, space to pause.</span>
-  <a href="./">Back to the dashboard</a>
-</nav>
+
+<div class="controls" id="controls" role="toolbar" aria-label="Playback controls">
+  <div class="group transport">
+    <button type="button" id="prev" aria-label="Previous metric">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M18 5l-9 7 9 7z"/></svg></button>
+    <button type="button" id="play" aria-label="Pause">
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="i-pause"><path d="M8 5v14M16 5v14"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="i-play"><path d="M7 5l12 7-12 7z"/></svg></button>
+    <button type="button" id="next" aria-label="Next metric">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5v14M6 5l9 7-9 7z"/></svg></button>
+  </div>
+  <div class="group" role="group" aria-label="Time per metric">
+    <span class="glabel">Each metric</span>
+    <div class="seg" id="speed"></div>
+  </div>
+  <div class="group" role="group" aria-label="Animation speed">
+    <span class="glabel">Motion</span>
+    <div class="seg" id="spin"></div>
+  </div>
+  <a class="back" href="./">Dashboard</a>
+</div>
 <script src="vendor/d3.min.js"></script>
 <script src="metrics.js"></script>
 <script src="super.js"></script>

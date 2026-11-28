@@ -22,6 +22,7 @@
     length: { label: "Flight length", get: (f) => f.length_bucket, ordinal: M.LENGTHS.map((l) => l[2]) },
     airline: { label: "Airline", get: (f) => f.airline_label || NOT_LOGGED },
     aircraft: { label: "Aircraft", get: (f) => f.aircraft_label || NOT_LOGGED },
+    family: { label: "Aircraft family", get: (f) => f.aircraft_family || NOT_LOGGED },
     manufacturer: { label: "Manufacturer", get: (f) => f.manufacturer || NOT_LOGGED },
     airport: { label: "Airport", match: (f, v) => f.from_iata === v || f.to_iata === v },
     country: { label: "Country", match: (f, v) => f.countries.includes(v) },
@@ -34,7 +35,7 @@
     seat: { label: "Seat", get: (f) => f.seat_type || NOT_LOGGED },
     reason: { label: "Reason", get: (f) => f.reason || NOT_LOGGED },
   };
-  const COLOR_BY = ["none", "scope", "airline", "aircraft", "manufacturer", "class", "seat", "reason", "length", "year"];
+  const COLOR_BY = ["none", "scope", "airline", "family", "aircraft", "manufacturer", "class", "seat", "reason", "length", "year"];
   const matches = (f, dim, v) => (DIMS[dim].match ? DIMS[dim].match(f, v) : DIMS[dim].get(f) === v);
 
   const state = {
@@ -81,20 +82,19 @@
   function buildPalette() {
     const dim = state.colorBy;
     if (dim === "none") { state.palette = null; return; }
-    const slots = [1, 2, 3, 4, 5, 6, 7].map((i) => css(`--series-${i}`));
+    const slots = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => css(`--series-${i}`));
     let cats;
     if (DIMS[dim].ordinal || dim === "year") {
       // Ordered categories get one blue hue, light to dark.
       const order = dim === "year" ? [...new Set(state.all.map((f) => String(f.year)))].sort() : DIMS[dim].ordinal;
       const ramp = d3.scaleQuantize().domain([0, Math.max(1, order.length - 1)]).range([1, 2, 3, 4, 5, 6].map((i) => css(`--seq-${i}`)));
-      state.palette = { dim, cats: order, color: new Map(order.map((c, i) => [c, ramp(i)])), ordered: true, mapTop: new Set(order) };
+      state.palette = { dim, cats: order, color: new Map(order.map((c, i) => [c, ramp(i)])), ordered: true };
       return;
     }
     const counts = d3.rollups(state.all, (v) => v.length, DIMS[dim].get).filter(([k]) => k && k !== NOT_LOGGED).sort((a, b) => b[1] - a[1]);
-    cats = counts.slice(0, 7).map(([k]) => k);
+    cats = counts.slice(0, 8).map(([k]) => k);
     const color = new Map(cats.map((c, i) => [c, slots[i]]));
-    // The map can only keep 3 hues apart reliably where routes overlap; everything else on the map is "Other".
-    state.palette = { dim, cats, color, ordered: false, mapTop: new Set(cats.slice(0, 3)) };
+    state.palette = { dim, cats, color, ordered: false };
   }
   const catOf = (f) => {
     const p = state.palette; if (!p) return "All flights";
@@ -345,12 +345,14 @@
     if (state.world) svg.append("g").selectAll("path").data(state.world).join("path").attr("class", "land").attr("d", path);
     $("#map-note").textContent = state.worldFailed ? "The coastline map couldn't load, but routes and airports are placed correctly." : "";
 
-    // Route color: the most common color-by category on that route (top 3 only, see buildPalette).
+    // Route color: the most common color-by category among the flights on that route.
     const p = state.palette;
     const routeCat = (r) => {
       if (!p) return null;
-      const c = d3.greatest(d3.rollups(r.rows, (v) => v.length, catOf), (x) => x[1])[0];
-      return p.ordered || p.mapTop.has(c) ? c : c === NOT_LOGGED ? NOT_LOGGED : "Other";
+      const ranked = d3.rollups(r.rows, (v) => v.length, catOf).sort((x, y) => y[1] - x[1]);
+      // Prefer a named category over "Other"/"Not logged" when it ties for most flights.
+      const best = ranked.find(([c, n]) => n === ranked[0][1] && c !== "Other" && c !== NOT_LOGGED);
+      return (best || ranked[0])[0];
     };
     const rs = [...routes.values()].sort((a, b) => a.rows.length - b.rows.length);
     rs.forEach((r) => { r.cat = routeCat(r); });
@@ -373,7 +375,7 @@
     const ml = $("#map-legend"); ml.replaceChildren();
     if (p) {
       const shown = [...new Set(rs.map((r) => r.cat))];
-      const order = p.ordered ? p.cats : [...p.cats.filter((c) => p.mapTop.has(c)), "Other", NOT_LOGGED];
+      const order = p.ordered ? p.cats : [...p.cats, "Other", NOT_LOGGED];
       order.filter((c) => shown.includes(c)).forEach((c) => {
         const k = el("span", "key"); const sw = el("span", "linekey-legend"); sw.style.background = colorOf(c);
         k.append(sw, document.createTextNode(c)); ml.append(k);
@@ -638,6 +640,7 @@
         const a = el("a", "metric"); a.href = `super.html?metric=${m.id}${state.unit !== "mi" ? "&unit=" + state.unit : ""}`;
         a.title = `${m.desc}. Opens full-screen.`;
         a.append(el("div", "m-label", m.label), el("div", "m-value", r.text), el("div", "m-sub", r.sub));
+        if (r.ranks) a.append(el("div", "m-ranks", r.ranks.slice(1).map((x, i) => `#${i + 2} ${x.label} (${x.text})`).join(", ")));
         grid.append(a);
       }
       sec.append(grid); box.append(sec);
