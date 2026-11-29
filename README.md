@@ -85,14 +85,18 @@ Open **https://adg-programming-projects.github.io/Adam-s-Flight-History-Dashboar
 | `unit` | `?unit=km` | Kilometers |
 | `year` | `?year=2025` | Count one year only |
 | `theme` | `?theme=light` | Light background for bright rooms |
+| `shuffle` | `?shuffle=1` | Random order (`?shuffle=0` = in order) |
 | `motion` | `?motion=slow` | `still`, `slow`, `normal` or `fast` (`off` = still) |
 
 **Controls:**
 - Tap the screen, or move the mouse, to show the controls: previous, pause and next;
-  **Each metric** (6, 10, 15, 30 or 60 seconds); and **Motion** (Still, Slow, Normal or Fast).
+  **Each metric** (6, 10, 15, 30 or 60 seconds); **Order** (In order or Shuffle); and **Motion**
+  (Still, Slow, Normal or Fast).
+- **Shuffle** shows every metric once, in random order, before any repeats. The same background
+  never appears twice in a row, and back still returns to the metric you just saw.
   Your choices are remembered on that device.
 - Swipe left or right to change metric.
-- Keyboard: ← and →, space to pause, and + and − to change speed.
+- Keyboard: ← and →, space to pause, S to toggle shuffle, and + and − to change speed.
 **Home Assistant:** add a *Webpage* card (or use the dashboard as a browser-mod/Fully Kiosk
 screensaver URL) pointing at the `super.html` link above.
 

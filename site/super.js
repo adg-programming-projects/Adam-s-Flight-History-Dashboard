@@ -4,6 +4,7 @@
  *   ?metrics=flights,airports   your own playlist, or ?metrics=all for every metric
  *   ?interval=14                seconds per metric (minimum 5)
  *   ?motion=still|slow|normal|fast   animation speed (?motion=off = still)
+ *   ?shuffle=1                  random order (every metric once before any repeats); ?shuffle=0 for in order
  *   ?unit=km  ?year=2025  ?theme=light
  */
 (() => {
@@ -50,6 +51,7 @@
   const MONTH_ABBR = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
   const MONTH_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
+  let shuffle = params.has("shuffle") ? params.get("shuffle") !== "0" : store.get("shuffle") === "1";
   const pinned = params.get("metric");
   let playlist = pinned ? [pinned] : params.get("metrics") === "all" ? M.METRICS.map((m) => m.id)
     : (params.get("metrics") || "").split(",").filter((id) => M.BY_ID[id]);
@@ -58,7 +60,7 @@
   const $ = (s) => document.getElementById(s);
   const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const light = () => document.documentElement.classList.contains("light");
-  const state = { flights: [], byDate: [], meta: {}, idx: -1, paused: false, elapsed: 0, land: null, routes: [], airports: [],
+  const state = { flights: [], byDate: [], meta: {}, idx: 0, order: [], paused: false, elapsed: 0, land: null, routes: [], airports: [],
     rotation: [70, -15, 0], target: null, scene: null, phase: 0, comet: 0 };
 
   // ───────── data ─────────
@@ -444,10 +446,49 @@
     let size = parseFloat(getComputedStyle(elValue).fontSize);
     while (elValue.scrollWidth > stage.clientWidth + 1 && size > 28) { size *= 0.93; elValue.style.fontSize = `${size}px`; }
   }
+  // ───────── playback order ─────────
+  const sceneOf = (k) => SCENE[playlist[k]] || "globe";
+  /** Shuffled playlist positions: every metric once, the same background never twice in a row,
+   *  and `first` (if given) up front so toggling shuffle doesn't jump away from what's on screen. */
+  function shuffled(first, avoidScene) {
+    const rest = d3.shuffle(d3.range(playlist.length).filter((k) => k !== first));
+    const out = first != null ? [first] : [];
+    let prevScene = first != null ? sceneOf(first) : avoidScene;
+    while (rest.length) {
+      // Take the most common remaining background that differs from the last one; this spreads the
+      // many globe metrics out so they never have to bunch up at the end.
+      const left = d3.rollup(rest, (v) => v.length, sceneOf);
+      let j = -1;
+      rest.forEach((k, idx) => { const sc = sceneOf(k); if (sc !== prevScene && (j < 0 || left.get(sc) > left.get(sceneOf(rest[j])))) j = idx; });
+      if (j < 0) j = 0; // only one kind of background left
+      const [k] = rest.splice(j, 1);
+      out.push(k); prevScene = sceneOf(k);
+    }
+    return out;
+  }
+  function setShuffle(on) {
+    const current = state.order.length ? state.order[state.idx] : on ? Math.floor(Math.random() * playlist.length) : 0;
+    shuffle = on;
+    state.order = on ? shuffled(current) : d3.range(playlist.length);
+    state.idx = on ? 0 : current;
+    state.prevOrder = null;
+  }
   function show(i, instant) {
-    state.idx = (i + playlist.length) % playlist.length;
+    const n = playlist.length;
+    if (i >= n) {
+      if (shuffle && n > 1) { // new round: reshuffle, but don't start with what was just shown or its background
+        const last = state.order[state.idx];
+        let next = shuffled(null, sceneOf(last));
+        if (next[0] === last) next = [...next.slice(1), next[0]];
+        state.prevOrder = state.order; state.order = next; i = 0;
+      } else i %= n;
+    } else if (i < 0) {
+      if (shuffle && state.prevOrder) { state.order = state.prevOrder; state.prevOrder = null; } // step back into the last round
+      i = n - 1;
+    }
+    state.idx = i;
     state.elapsed = 0;
-    const id = playlist[state.idx], m = M.BY_ID[id];
+    const id = playlist[state.order[state.idx]], m = M.BY_ID[id];
     const r = M.compute(id, state.flights, { unit, today: M.todayISO() });
     const apply = () => {
       elLabel.textContent = year ? `${m.label}, ${year}` : m.label;
@@ -511,21 +552,24 @@
 
   // ───────── controls ─────────
   function buildControls() {
-    const speed = $("speed"), spin = $("spin");
+    const speed = $("speed"), spin = $("spin"), order = $("order");
+    [["in-order", "In order"], ["shuffle", "Shuffle"]].forEach(([v, t]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.dataset.v = v; order.append(b); });
     SPEEDS.forEach((s) => { const b = document.createElement("button"); b.type = "button"; b.textContent = `${s}s`; b.dataset.v = s; speed.append(b); });
     Object.keys(MOTION).forEach((k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = k[0].toUpperCase() + k.slice(1); b.dataset.v = k; spin.append(b); });
     const sync = () => {
       speed.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === intervalSec)));
       spin.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === motionName)));
+      order.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.v === "shuffle") === shuffle)));
       document.body.classList.toggle("paused", state.paused);
       $("play").setAttribute("aria-label", state.paused ? "Play" : "Pause");
     };
     speed.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; intervalSec = Number(b.dataset.v); store.set("interval", intervalSec); sync(); });
     spin.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; motionName = b.dataset.v; store.set("motion", motionName); sync(); });
+    order.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; setShuffle(b.dataset.v === "shuffle"); store.set("shuffle", shuffle ? "1" : "0"); sync(); });
     $("prev").addEventListener("click", () => show(state.idx - 1));
     $("next").addEventListener("click", () => show(state.idx + 1));
     $("play").addEventListener("click", () => { state.paused = !state.paused; sync(); });
-    if (playlist.length < 2) { $("speed").parentElement.hidden = true; document.querySelector(".transport").hidden = true; }
+    if (playlist.length < 2) { $("speed").parentElement.hidden = true; order.parentElement.hidden = true; document.querySelector(".transport").hidden = true; }
     sync();
     return sync;
   }
@@ -557,6 +601,7 @@
     if (e.key === "ArrowRight") show(state.idx + 1);
     else if (e.key === "ArrowLeft") show(state.idx - 1);
     else if (e.key === " ") { state.paused = !state.paused; syncControls(); e.preventDefault(); }
+    else if (e.key === "s" || e.key === "S") { setShuffle(!shuffle); store.set("shuffle", shuffle ? "1" : "0"); syncControls(); }
     else if (e.key === "+" || e.key === "=") { intervalSec = SPEEDS[Math.max(0, SPEEDS.indexOf(intervalSec) - 1)] || 10; store.set("interval", intervalSec); syncControls(); }
     else if (e.key === "-") { intervalSec = SPEEDS[Math.min(SPEEDS.length - 1, SPEEDS.indexOf(intervalSec) + 1)] || 30; store.set("interval", intervalSec); syncControls(); }
     else return;
@@ -582,6 +627,7 @@
     resize();
     await loadData();
     if (!state.flights.length) { elLabel.textContent = "No flights yet"; elSub.textContent = "Run the sync workflow, then reload."; return; }
+    setShuffle(shuffle);
     show(0, true);
     tick(); setInterval(tick, 15000);
     keepAwake();
